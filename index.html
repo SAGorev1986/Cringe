@@ -114,6 +114,10 @@
         <button class="btn" id="actionBtn" style="display: none;">
             Начать кринж
         </button>
+
+        <button onclick="navigator.clipboard.writeText(window.WebApp.initData).then(() => alert('initData скопирована!'))" style="margin-top: 10px; padding: 10px; background: #666; color: white; border: none; border-radius: 5px; cursor: pointer;">
+            📋 Скопировать initData
+        </button>
         
         <div class="error" id="error"></div>
     </div>
