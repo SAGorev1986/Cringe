@@ -121,40 +121,46 @@
     <!-- VK Bridge SDK -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     
-    <script>
-        // Инициализация VK Bridge
-        const vkBridge = window.vkBridge;
-        
-        // Проверяем, запущено ли приложение внутри VK/Max
-        if (vkBridge) {
-            // Отправляем событие инициализации
-            vkBridge.send('VKWebAppInit');
-            
-            // Получаем данные пользователя
-            vkBridge.send('VKWebAppGetUserInfo')
-                .then(data => {
-                    // Показываем информацию о пользователе
-                    document.getElementById('status').textContent = 'Добро пожаловать!';
-                    document.getElementById('userName').textContent = data.first_name + ' ' + data.last_name;
-                    document.getElementById('userId').textContent = 'ID: ' + data.id;
-                    document.getElementById('userInfo').classList.add('active');
-                    document.getElementById('actionBtn').style.display = 'block';
-                })
-                .catch(err => {
-                    console.error('Ошибка получения данных:', err);
-                    document.getElementById('status').textContent = 'Приложение работает!';
-                    document.getElementById('actionBtn').style.display = 'block';
-                });
-            
-            // Обработчик кнопки
-            document.getElementById('actionBtn').addEventListener('click', () => {
-                alert('Здесь будет лента кринж-заданий! 🚀');
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<script>
+    const vkBridge = window.vkBridge;
+    const statusEl = document.getElementById('status');
+    const errorEl  = document.getElementById('error');
+    const btnEl    = document.getElementById('actionBtn');
+    const infoEl   = document.getElementById('userInfo');
+
+    // Таймаут: если мост VK не ответил за 2.5 сек — значит мы вне VK/Max
+    const withTimeout = (promise, ms = 2500) => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+    ]);
+
+    if (!vkBridge) {
+        statusEl.textContent = 'Открой приложение через VK или Max';
+        errorEl.textContent  = 'VK Bridge не загружен';
+    } else {
+        vkBridge.send('VKWebAppInit');
+        withTimeout(vkBridge.send('VKWebAppGetUserInfo'))
+            .then(data => {
+                statusEl.textContent = 'Добро пожаловать!';
+                document.getElementById('userName').textContent =
+                    (data.first_name || '') + ' ' + (data.last_name || '');
+                document.getElementById('userId').textContent = 'VK ID: ' + data.id;
+                infoEl.classList.add('active');
+                btnEl.style.display = 'block';
+            })
+            .catch(() => {
+                // Мы вне VK/Max (браузер) или мост не ответил
+                statusEl.textContent = 'Фронтенд работает ✅';
+                errorEl.textContent  = 'Запусти в VK/Max для авторизации через VK ID';
+                btnEl.style.display  = 'block';
+                btnEl.textContent    = 'Демо-режим (без VK)';
             });
-        } else {
-            // Если VK Bridge не загружен (открыто вне VK)
-            document.getElementById('status').textContent = 'Откройте приложение через VK/Max';
-            document.getElementById('error').textContent = 'VK Bridge не найден';
-        }
-    </script>
+    }
+
+    btnEl.addEventListener('click', () => {
+        alert('Здесь будет лента кринж-заданий! 🚀');
+    });
+</script>
 </body>
 </html>
