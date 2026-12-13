@@ -122,45 +122,50 @@
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<!-- MAX Bridge вместо VK Bridge -->
+<script src="https://st.max.ru/js/max-web-app.js"></script>
 <script>
-    const vkBridge = window.vkBridge;
     const statusEl = document.getElementById('status');
     const errorEl  = document.getElementById('error');
     const btnEl    = document.getElementById('actionBtn');
     const infoEl   = document.getElementById('userInfo');
+    const nameEl   = document.getElementById('userName');
+    const idEl     = document.getElementById('userId');
 
-    // Таймаут: если мост VK не ответил за 2.5 сек — значит мы вне VK/Max
-    const withTimeout = (promise, ms = 2500) => Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
-    ]);
-
-    if (!vkBridge) {
-        statusEl.textContent = 'Открой приложение через VK или Max';
-        errorEl.textContent  = 'VK Bridge не загружен';
-    } else {
-        vkBridge.send('VKWebAppInit');
-        withTimeout(vkBridge.send('VKWebAppGetUserInfo'))
-            .then(data => {
-                statusEl.textContent = 'Добро пожаловать!';
-                document.getElementById('userName').textContent =
-                    (data.first_name || '') + ' ' + (data.last_name || '');
-                document.getElementById('userId').textContent = 'VK ID: ' + data.id;
-                infoEl.classList.add('active');
-                btnEl.style.display = 'block';
-            })
-            .catch(() => {
-                // Мы вне VK/Max (браузер) или мост не ответил
-                statusEl.textContent = 'Фронтенд работает ✅';
-                errorEl.textContent  = 'Запусти в VK/Max для авторизации через VK ID';
-                btnEl.style.display  = 'block';
-                btnEl.textContent    = 'Демо-режим (без VK)';
-            });
-    }
-
-    btnEl.addEventListener('click', () => {
-        alert('Здесь будет лента кринж-заданий! 🚀');
+    // WebApp предзагружен мостом, но на всякий случай ждём появления (вне Max его нет)
+    const waitForWebApp = (ms = 2500) => new Promise((resolve, reject) => {
+        if (window.WebApp && window.WebApp.initDataUnsafe) return resolve(window.WebApp);
+        const t0 = Date.now();
+        const iv = setInterval(() => {
+            if (window.WebApp && window.WebApp.initDataUnsafe) { clearInterval(iv); resolve(window.WebApp); }
+            else if (Date.now() - t0 > ms) { clearInterval(iv); reject(new Error('no-bridge')); }
+        }, 100);
     });
+
+    waitForWebApp()
+        .then(WebApp => {
+            const u = WebApp.initDataUnsafe.user;          // имя/ID приходят сразу, без промиса
+            statusEl.textContent = 'Добро пожаловать в Кринжарню!';
+            nameEl.textContent = (u.first_name || '') + ' ' + (u.last_name || '');
+            idEl.textContent = 'Max ID: ' + u.id + '  •  @' + (u.username || '—');
+            infoEl.classList.add('active');
+            btnEl.style.display = 'block';
+            btnEl.textContent = 'Начать кринж 🔥';
+
+            // Бонус-фича: тактильный отклик на клик (только натив, на web/desktop не поддержан)
+            const haptic = () => {
+                try { WebApp.HapticFeedback?.impactOccurred?.('light'); } catch (e) {}
+            };
+            btnEl.addEventListener('click', () => { haptic(); alert('Здесь будет лента кринж-заданий!'); });
+        })
+        .catch(() => {
+            // Мы вне Max (обычный браузер) или мост не поднялся
+            statusEl.textContent = 'Фронтенд работает ✅';
+            errorEl.textContent  = 'Открой через бота в Max для авторизации';
+            btnEl.style.display  = 'block';
+            btnEl.textContent    = 'Демо-режим (без Max)';
+            btnEl.addEventListener('click', () => alert('Запусти через @se1000004417_bot в Max'));
+        });
 </script>
 </body>
 </html>
