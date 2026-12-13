@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кринжарня</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 32px;
+        }
+        
+        .logo {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .status {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        
+        .user-info {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .user-info.active {
+            display: block;
+        }
+        
+        .user-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .user-id {
+            color: #999;
+            font-size: 14px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .error {
+            color: #e74c3c;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🔥</div>
+        <h1>Кринжарня</h1>
+        <p class="status" id="status">Загрузка...</p>
+        
+        <div class="user-info" id="userInfo">
+            <div class="user-name" id="userName"></div>
+            <div class="user-id" id="userId"></div>
+        </div>
+        
+        <button class="btn" id="actionBtn" style="display: none;">
+            Начать кринж
+        </button>
+        
+        <div class="error" id="error"></div>
+    </div>
+
+    <!-- VK Bridge SDK -->
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    
+    <script>
+        // Инициализация VK Bridge
+        const vkBridge = window.vkBridge;
+        
+        // Проверяем, запущено ли приложение внутри VK/Max
+        if (vkBridge) {
+            // Отправляем событие инициализации
+            vkBridge.send('VKWebAppInit');
+            
+            // Получаем данные пользователя
+            vkBridge.send('VKWebAppGetUserInfo')
+                .then(data => {
+                    // Показываем информацию о пользователе
+                    document.getElementById('status').textContent = 'Добро пожаловать!';
+                    document.getElementById('userName').textContent = data.first_name + ' ' + data.last_name;
+                    document.getElementById('userId').textContent = 'ID: ' + data.id;
+                    document.getElementById('userInfo').classList.add('active');
+                    document.getElementById('actionBtn').style.display = 'block';
+                })
+                .catch(err => {
+                    console.error('Ошибка получения данных:', err);
+                    document.getElementById('status').textContent = 'Приложение работает!';
+                    document.getElementById('actionBtn').style.display = 'block';
+                });
+            
+            // Обработчик кнопки
+            document.getElementById('actionBtn').addEventListener('click', () => {
+                alert('Здесь будет лента кринж-заданий! 🚀');
+            });
+        } else {
+            // Если VK Bridge не загружен (открыто вне VK)
+            document.getElementById('status').textContent = 'Откройте приложение через VK/Max';
+            document.getElementById('error').textContent = 'VK Bridge не найден';
+        }
+    </script>
+</body>
+</html>
